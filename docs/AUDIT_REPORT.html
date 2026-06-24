@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>تقرير تدقيق — محاكي محطة شحن السيارات الكهربائية</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Tahoma", "Arial", sans-serif;
+    direction: rtl; text-align: right;
+    color: #1a202c; line-height: 1.85; font-size: 13.5px;
+    margin: 0; padding: 0;
+  }
+  h1 {
+    font-size: 22px; color: #0b3d91; border-bottom: 3px solid #0b3d91;
+    padding-bottom: 10px; margin: 0 0 22px;
+  }
+  h2 { font-size: 17px; margin: 26px 0 12px; padding: 6px 10px; border-radius: 6px; }
+  h2.crit { background: #fdecea; color: #b71c1c; border-right: 5px solid #d32f2f; }
+  h2.med  { background: #fff8e1; color: #8a6d00; border-right: 5px solid #f9a825; }
+  h3 {
+    font-size: 14.5px; color: #102a43; margin: 18px 0 6px;
+    background: #f1f5f9; padding: 6px 10px; border-radius: 4px;
+  }
+  p { margin: 6px 0; }
+  ul { margin: 6px 24px 6px 0; padding: 0; }
+  li { margin: 4px 0; }
+  code {
+    font-family: "Consolas", "Monaco", monospace; direction: ltr;
+    background: #eef2f7; color: #b5004a; padding: 1px 5px;
+    border-radius: 3px; font-size: 12px; unicode-bidi: embed;
+  }
+  strong { color: #0b3d91; }
+  hr { border: none; border-top: 1px dashed #cbd5e1; margin: 18px 0; }
+  .label { font-weight: 700; }
+  .fix { color: #1b5e20; }
+</style>
+</head>
+<body>
+
+<h1>تقرير تدقيق — محاكي محطة شحن السيارات الكهربائية</h1>
+
+<h2 class="crit">🔴 المشاكل الحرجة (Critical / High)</h2>
+
+<h3>H1 — تعديل واجهة Tkinter من background threads</h3>
+<p><span class="label">المشكلة:</span> Tkinter ليست thread-safe؛ كل تعديل على عناصر الواجهة يجب أن يتم على الـ main thread. عدة threads تخالف ذلك:</p>
+<ul>
+  <li><code>CarChargingThread</code> (core/simulation.py:260-289) يستدعي <code>toast_cb</code> ← <code>show_toast</code> (main.py:165-168) (<code>self.lbl_toast.config</code>) من thread غير رئيسي.</li>
+  <li><code>_start_semaphore_experiment</code> (main.py:480-492) يستدعي <code>self.txt_sync_logs.insert</code> و <code>self.lbl_sync_status.configure</code> من threads فرعية.</li>
+  <li><code>_run_race_experiment</code> (main.py:534) و toast الخاص بـ <code>set_policy</code> بنفس الأسلوب.</li>
+</ul>
+<p>النتيجة: أعطال عشوائية من نوع <code>RuntimeError: main thread is not in main loop</code> أو <code>Tcl_AsyncDelete</code>، خصوصاً تحت الضغط (سيناريو ضخ السيارات).</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> تمرير كل تحديثات الواجهة عبر <code>self.after(0, lambda: ...)</code> أو <code>queue.Queue</code> يُفرَّغ من داخل <code>_update_ui_loop</code> على الـ main thread. النمط مستخدم أصلاً في أماكن أخرى من الكود.</p>
+
+<hr>
+
+<h3>H2 — ساعة الـ animation وساعة المحرك الحقيقي محاكاتان منفصلتان</h3>
+<p><span class="label">المشكلة:</span> السيارة على الـ canvas تُشحن وفق مؤشّر <code>charge_time_var</code> (main.py:411-425) (2–15 ثانية)، بينما الجلسة الحقيقية في <code>CarChargingThread</code> (core/simulation.py:268-285) تعمل 20 × 0.12 ثانية وتكتب <code>start_time</code>/<code>end_time</code> خاصة بها إلى قاعدة البيانات. السيارة التي تراها تنتهي لا علاقة سببية لها بالسجل المُخزَّن. لذلك أرقام الـ Dashboard (الطاقة، Gantt، نسبة الإشغال، أزمنة الانتظار) تصف زمناً مختلفاً عمّا يظهر على الشاشة.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> قيادة الـ animation من حالة المحرك الفعلية (مصدر زمني واحد): اجعل مدّة الـ animation مشتقّة من <code>start_time</code>/<code>end_time</code> للجلسة الحقيقية، أو وحّد مدّة الشحن في كلا المكانين بحيث تتطابق الواجهة مع البيانات المُسجَّلة.</p>
+
+<h2 class="med">🟡 المشاكل المتوسطة (Medium)</h2>
+
+<h3>C1 — نسخة مكرّرة ومتفرّعة ميتة</h3>
+<p><span class="label">المشكلة:</span> المجلد <code>ev_sim/ev_sim/</code> نسخة قديمة (6 تبويبات، بلا تبويب السجل، <code>tkinter</code> عادية، محرك مختلف 420 سطراً) مع README خاص بها. غير مستوردة من أي مكان، وتسبّب التباساً في التنقّل والصيانة.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> حذف المجلد بالكامل.</p>
+
+<hr>
+
+<h3>M1 — إعادة فتح اتصال SQLite في كل نبضة تحديث</h3>
+<p><span class="label">المشكلة:</span> <code>_update_ui_loop</code> (main.py:671-680) يفتح ويغلق اتصال <code>sqlite3.connect("station.db")</code> جديد <strong>5 مرات في الثانية</strong> لمجرّد تنفيذ <code>COUNT(*)</code>، وعلى الـ main thread. إهدار للموارد ومصدر محتمل لخطأ <code>database is locked</code> تحت قفل الكاتب.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> إعادة استخدام <code>self.station_db</code> (تحتوي أصلاً على <code>get_today_cars_count</code>)، أو تخزين العدّاد مؤقتاً (cache) وتقليل تكرار الاستعلام.</p>
+
+<hr>
+
+<h3>M2 — التقاط شامل وصامت للاستثناءات</h3>
+<p><span class="label">المشكلة:</span> نحو 10 مواضع تستخدم <code>except Exception: pass</code> (main.py:319، 367، 679، 701، 717، 768) تبتلع كل الأخطاء بصمت — وهو ما يُخفي أعطال H1 حتى تُسقط التطبيق كاملاً.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> تضييق نوع الـ exception المُلتقَط، وتسجيل الخطأ (<code>logging</code>) بدل تجاهله.</p>
+
+<hr>
+
+<h3>M3 — threads الشحن ليست daemon</h3>
+<p><span class="label">المشكلة:</span> <code>CarChargingThread</code> (core/simulation.py:251-258) لا تضبط <code>self.daemon = True</code> (الـ scheduler يضبطها). عند إغلاق النافذة، عمليات الشحن الجارية قد تؤخّر خروج الـ interpreter.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> ضبط <code>self.daemon = True</code> في <code>CarChargingThread.__init__</code>، أو الانتظار عليها بمهلة (<code>join(timeout=...)</code>) داخل <code>destroy()</code>.</p>
+
+<hr>
+
+<h3>M4 — تسريب threads الـ Deadlock</h3>
+<p><span class="label">المشكلة:</span> threads الـ deadlock المتعمّد (main.py:612-623) تبقى محجوزة للأبد بالتصميم. إعادة إنشاء الـ locks كل تشغيل يمنع تجميد التشغيلات الجديدة (جيد)، لكن كل ضغطة "إحداث Deadlock" تُسرّب thread-ين محجوزين دائماً.</p>
+<p class="fix"><span class="label">الإصلاح المقترح:</span> مقبول لعرض قصير، لكن أضف تعليقاً يوضّح أن التسريب مقصود، أو استخدم مهلة على اكتساب الـ lock (<code>acquire(timeout=...)</code>) لتحرير الـ threads بعد عرض الـ deadlock.</p>
+
+</body>
+</html>

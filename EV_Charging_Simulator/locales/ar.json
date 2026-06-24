@@ -1,0 +1,129 @@
+{
+  "app": {
+    "title": "⚡ محطة الشحن الذكية ومحاكي نظام التشغيل (لوحة احترافية)"
+  },
+  "topbar": {
+    "logo": "⚡ CYBER STATION CONTROL",
+    "sim_speed": "سرعة المحاكاة:",
+    "toggle_theme": "🌓 تبديل المظهر",
+    "language": "اللغة"
+  },
+  "tabs": {
+    "dashboard": "📊 لوحة المعلومات",
+    "station": "🔌 عرض المحطة",
+    "sync": "🔒 مختبر التزامن",
+    "race": "⚠️ حالة السباق",
+    "deadlock": "🔁 محاكاة الجمود",
+    "scheduling": "📅 الجدولة",
+    "history": "📜 السجل والتقارير"
+  },
+  "dashboard": {
+    "served": "🚗 مخدومة اليوم",
+    "queue": "⏳ في الانتظار (الطابور)",
+    "energy_total": "⚡ سحب الشحن الإجمالي",
+    "charging_now": "🔌 قيد الشحن الآن"
+  },
+  "charts": {
+    "cpu": "استهلاك المعالج المركزي Live CPU (%)",
+    "ram": "استهلاك الذاكرة العشوائية Live RAM (%)",
+    "energy": "إجمالي تدفق الطاقة للمحطة (kWh)",
+    "gantt_waiting": "بانتظار شحن السيارات لعرض Gantt..."
+  },
+  "station": {
+    "ops_title": "التحكم بالمركبات والطابور",
+    "btn_add": "➕ توليد وضخ سيارة عشوائية",
+    "btn_burst": "🚀 ضخ 5 سيارات متزامنة (Burst)",
+    "charge_time_label": "⏱️ زمن وقوف السيارة للشحن:",
+    "charge_time_val": "{seconds} ثواني",
+    "queue_count": "السيارات في الطابور الفعلي: {count}",
+    "logs_label": "سجل المحطة الفوري:",
+    "queue_header": "⬅️ طابور دخول السيارات المشترك (Queue)",
+    "port_label": "🔌 PORT 0{port}",
+    "port_free": "فارغ ومتاح",
+    "port_charging": "شحن مستمر..\n🔋 {battery}%",
+    "port_done": "اكتمل الشحن! ✅"
+  },
+  "log": {
+    "car_arrived": "وصلت المركبة {name} (ID: {car_id}) ودخلت الطابور.",
+    "car_settled": "🔋 استقرت المركبة {car_id} داخل الكازية وبدأت الشحن الفعلي.",
+    "car_left": "✅ انتهت فترة وقوف المركبة {car_id} وغادرت الكازية بعد {seconds} ثواني."
+  },
+  "sync": {
+    "title": "مختبر القسم الحرج والسيمافور",
+    "btn_run": "شغل محاكاة الـ Semaphore",
+    "status_empty": "حالة القسم الحرج: فارغ 🟢",
+    "status_busy": "🔴 القسم الحرج مشغول حالياً بـ: {cars}",
+    "status_busy_warn": "⚠️ القسم الحرج مشغول بـ: {cars}",
+    "log_waiting": "[⏳] السيارة #{index} تنتظر حجز مقعد عبر الـ Semaphore...\n",
+    "log_entered": "   🔒 [🔒] السيارة #{index} دخلت المنطقة الحرجة.\n",
+    "log_left": "   🔓 [🔓] السيارة #{index} غادرت القسم الحرج.\n"
+  },
+  "race": {
+    "title": "محاكاة حالة سباق البيانات (Race Condition)",
+    "btn_no_lock": "🚨 تشغيل المحاكاة (بدون قفل حماية)",
+    "btn_with_lock": "🛡️ تشغيل المحاكاة (مع قفل Mutex)",
+    "counter": "العداد المشترك الحالي = {count}",
+    "result": "🏁 النتيجة الفعلية: {actual}\n📊 المتوقعة: {expected}"
+  },
+  "deadlock": {
+    "btn_trigger": "🚨 إحداث Deadlock متعمد",
+    "btn_safe": "🛡️ تشغيل السيناريو الآمن",
+    "status_stable": "الحالة العامة للمعمل: نظام مستقر 🟢",
+    "status_safe": "🛡️ تم تشغيل السيناريو الآمن (ترتيب موحّد للأقفال) - لا جمود ✅",
+    "status_active": "🔒 حالة الـ Deadlock نشطة الآن!"
+  },
+  "scheduling": {
+    "avg_wait": "متوسط وقت الانتظار: {value} ثانية",
+    "avg_turn": "متوسط وقت الاستجابة: {value} ثانية"
+  },
+  "toast": {
+    "system_stable": "النظام يعمل بكفاءة ومستقر 🟢",
+    "theme_reset": "تمت إعادة تهيئة ألوان الواجهة بنجاح.",
+    "policy_changed": "🔄 تم تغيير سياسة الجدولة النشطة إلى: {policy}",
+    "car_queued": "🚗 {name} دخلت طابور الانتظار بنجاح.",
+    "charge_started": "⚡ بدأت {name} عملية الشحن بالمنفذ {port}",
+    "charge_done": "🔋 اكتمل شحن {name} وتم تحرير المنفذ."
+  },
+  "history": {
+    "tab_log": "📋 سجل الجلسات",
+    "tab_util": "🔌 نسبة إشغال المنافذ",
+    "tab_heat": "🔥 خريطة الازدحام",
+    "tab_inv": "🧾 تقرير الفواتير",
+    "car_name_label": "اسم السيارة:",
+    "car_name_placeholder": "مثال: Tesla",
+    "port_label": "المنفذ:",
+    "all": "الكل",
+    "btn_filter": "🔍 تصفية وبحث",
+    "col_id": "رقم الجلسة",
+    "col_car": "اسم المركبة",
+    "col_port": "المنفذ",
+    "col_energy": "الطاقة المستهلكة (kWh)",
+    "col_start": "وقت البدء",
+    "col_end": "وقت الانتهاء",
+    "col_policy": "خوارزمية الجدولة",
+    "util_title": "نسبة إشغال منافذ الشحن الحقيقية (%)",
+    "heat_title": "خريطة كثافة الازدحام الزمنية (عدد السيارات × الساعات)",
+    "price_label": "سعر وحدة الطاقة (kWh/$):",
+    "btn_recalc": "🔄 إعادة احتساب التكاليف",
+    "btn_export": "📥 تصدير التقرير المالي (CSV)",
+    "inv_col_car_id": "رقم المركبة",
+    "inv_col_car_name": "اسم المركبة الفعلي",
+    "inv_col_sessions": "الجلسات",
+    "inv_col_total_kwh": "إجمالي الاستهلاك (kWh)",
+    "inv_col_cost": "التكلفة الإجمالية ($)",
+    "inv_header_title": "💰 كشف حساب الفواتير التقديرية لكل مركبة مسجلة داخل النظام",
+    "inv_total": "📊 العوائد والتدفقات المالية الإجمالية للمحطة: ${total}",
+    "csv_car_id": "رقم السيارة",
+    "csv_car_name": "السيارة",
+    "csv_sessions": "عدد الجلسات",
+    "csv_total_kwh": "إجمالي kWh",
+    "csv_cost": "التكلفة الإجمالية ($)",
+    "export_warn_title": "تنبيه التصدير",
+    "export_warn_msg": "لا توجد سجلات مالية حالية لتصديرها.",
+    "export_success_title": "نجاح العملية",
+    "export_success_msg": "تم حفظ الفواتير بنجاح في المسار:\n{path}",
+    "export_error_title": "خطأ",
+    "export_error_msg": "فشل تصدير الملف بسبب: {error}",
+    "standalone_title": "📜 اختبار تبويب التقارير المستقل"
+  }
+}

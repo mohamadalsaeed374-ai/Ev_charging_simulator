@@ -1,0 +1,129 @@
+{
+  "app": {
+    "title": "⚡ EV Smart Charging Station & OS Simulator (Pro Dashboard)"
+  },
+  "topbar": {
+    "logo": "⚡ CYBER STATION CONTROL",
+    "sim_speed": "Simulation speed:",
+    "toggle_theme": "🌓 Toggle theme",
+    "language": "Language"
+  },
+  "tabs": {
+    "dashboard": "📊 Dashboard",
+    "station": "🔌 Charging Station View",
+    "sync": "🔒 Synchronization Lab",
+    "race": "⚠️ Race Condition",
+    "deadlock": "🔁 Deadlock Simulation",
+    "scheduling": "📅 Scheduling",
+    "history": "📜 History & Reports"
+  },
+  "dashboard": {
+    "served": "🚗 Served today",
+    "queue": "⏳ Waiting (queue)",
+    "energy_total": "⚡ Total charging draw",
+    "charging_now": "🔌 Charging now"
+  },
+  "charts": {
+    "cpu": "Live CPU usage (%)",
+    "ram": "Live RAM usage (%)",
+    "energy": "Total station energy flow (kWh)",
+    "gantt_waiting": "Waiting for cars to charge to show Gantt..."
+  },
+  "station": {
+    "ops_title": "Vehicle & queue control",
+    "btn_add": "➕ Generate & inject a random car",
+    "btn_burst": "🚀 Inject 5 concurrent cars (Burst)",
+    "charge_time_label": "⏱️ Car charging dwell time:",
+    "charge_time_val": "{seconds} seconds",
+    "queue_count": "Cars in the actual queue: {count}",
+    "logs_label": "Live station log:",
+    "queue_header": "⬅️ Shared car entry queue (Queue)",
+    "port_label": "🔌 PORT 0{port}",
+    "port_free": "Empty & available",
+    "port_charging": "Charging...\n🔋 {battery}%",
+    "port_done": "Charging complete! ✅"
+  },
+  "log": {
+    "car_arrived": "Vehicle {name} (ID: {car_id}) arrived and joined the queue.",
+    "car_settled": "🔋 Vehicle {car_id} settled inside the bay and started charging.",
+    "car_left": "✅ Vehicle {car_id} finished its dwell time and left the bay after {seconds} seconds."
+  },
+  "sync": {
+    "title": "Critical Section & Semaphore Lab",
+    "btn_run": "Run the Semaphore simulation",
+    "status_empty": "Critical section status: empty 🟢",
+    "status_busy": "🔴 Critical section currently busy with: {cars}",
+    "status_busy_warn": "⚠️ Critical section busy with: {cars}",
+    "log_waiting": "[⏳] Car #{index} is waiting to acquire a seat via the Semaphore...\n",
+    "log_entered": "   🔒 [🔒] Car #{index} entered the critical region.\n",
+    "log_left": "   🔓 [🔓] Car #{index} left the critical section.\n"
+  },
+  "race": {
+    "title": "Data Race Condition simulation",
+    "btn_no_lock": "🚨 Run simulation (without protection lock)",
+    "btn_with_lock": "🛡️ Run simulation (with Mutex lock)",
+    "counter": "Current shared counter = {count}",
+    "result": "🏁 Actual result: {actual}\n📊 Expected: {expected}"
+  },
+  "deadlock": {
+    "btn_trigger": "🚨 Trigger an intentional Deadlock",
+    "btn_safe": "🛡️ Run the safe scenario",
+    "status_stable": "Overall lab status: stable system 🟢",
+    "status_safe": "🛡️ Safe scenario started (unified lock ordering) - no deadlock ✅",
+    "status_active": "🔒 Deadlock state is now active!"
+  },
+  "scheduling": {
+    "avg_wait": "Average waiting time: {value} seconds",
+    "avg_turn": "Average turnaround time: {value} seconds"
+  },
+  "toast": {
+    "system_stable": "System is running efficiently and stable 🟢",
+    "theme_reset": "Interface colors re-initialized successfully.",
+    "policy_changed": "🔄 Active scheduling policy changed to: {policy}",
+    "car_queued": "🚗 {name} joined the waiting queue successfully.",
+    "charge_started": "⚡ {name} started charging at port {port}",
+    "charge_done": "🔋 {name} finished charging and released the port."
+  },
+  "history": {
+    "tab_log": "📋 Sessions log",
+    "tab_util": "🔌 Port utilization",
+    "tab_heat": "🔥 Congestion heatmap",
+    "tab_inv": "🧾 Invoices report",
+    "car_name_label": "Car name:",
+    "car_name_placeholder": "e.g.: Tesla",
+    "port_label": "Port:",
+    "all": "All",
+    "btn_filter": "🔍 Filter & search",
+    "col_id": "Session ID",
+    "col_car": "Vehicle name",
+    "col_port": "Port",
+    "col_energy": "Energy consumed (kWh)",
+    "col_start": "Start time",
+    "col_end": "End time",
+    "col_policy": "Scheduling algorithm",
+    "util_title": "Actual charging port utilization (%)",
+    "heat_title": "Time-based congestion density map (cars × hours)",
+    "price_label": "Energy unit price (kWh/$):",
+    "btn_recalc": "🔄 Recalculate costs",
+    "btn_export": "📥 Export financial report (CSV)",
+    "inv_col_car_id": "Vehicle ID",
+    "inv_col_car_name": "Actual vehicle name",
+    "inv_col_sessions": "Sessions",
+    "inv_col_total_kwh": "Total consumption (kWh)",
+    "inv_col_cost": "Total cost ($)",
+    "inv_header_title": "💰 Estimated invoice statement for every vehicle registered in the system",
+    "inv_total": "📊 Total station revenue and cash flow: ${total}",
+    "csv_car_id": "Car ID",
+    "csv_car_name": "Car",
+    "csv_sessions": "Sessions count",
+    "csv_total_kwh": "Total kWh",
+    "csv_cost": "Total cost ($)",
+    "export_warn_title": "Export notice",
+    "export_warn_msg": "There are no current financial records to export.",
+    "export_success_title": "Operation successful",
+    "export_success_msg": "Invoices saved successfully at:\n{path}",
+    "export_error_title": "Error",
+    "export_error_msg": "File export failed because: {error}",
+    "standalone_title": "📜 Standalone reports tab test"
+  }
+}

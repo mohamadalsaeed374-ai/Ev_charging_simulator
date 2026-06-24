@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Multi-Language (i18n) Implementation Report</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --soft:#f8fafc;
+    --accent:#0284c7; --accent2:#06b6d4; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --code-bg:#0f172a; --code-fg:#e2e8f0;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  body{
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); margin:0; font-size:13px; line-height:1.55;
+  }
+  .page{padding:48px 54px;}
+  header.cover{
+    background:linear-gradient(135deg,#08090f 0%,#101424 55%,#0b2a3a 100%);
+    color:#e2e8f0; padding:60px 54px 46px; border-bottom:5px solid var(--accent2);
+  }
+  header.cover .kicker{letter-spacing:3px; text-transform:uppercase; font-size:11px; color:#7dd3fc; margin:0 0 14px;}
+  header.cover h1{font-size:30px; margin:0 0 8px; line-height:1.2; font-weight:800;}
+  header.cover h1 .bolt{color:#22d3ee;}
+  header.cover p.sub{font-size:15px; color:#cbd5e1; margin:6px 0 26px; max-width:680px;}
+  .meta-row{display:flex; flex-wrap:wrap; gap:10px 26px; font-size:12px; color:#94a3b8;}
+  .meta-row b{color:#e2e8f0; font-weight:600;}
+  .badge{display:inline-block; background:rgba(34,211,238,.15); color:#67e8f9; border:1px solid rgba(34,211,238,.35);
+    padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600;}
+
+  h2{font-size:18px; margin:34px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); color:#0b1220;}
+  h2 .n{color:var(--accent); font-weight:800; margin-right:8px;}
+  h3{font-size:14px; margin:20px 0 6px; color:#0b1220;}
+  p{margin:8px 0;}
+  ul{margin:8px 0 8px 0; padding-left:20px;}
+  li{margin:4px 0;}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace; background:#eef2f7; color:#0b3a52;
+    padding:1px 5px; border-radius:4px; font-size:11.5px;}
+  .muted{color:var(--muted);}
+
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:12px;}
+  th,td{border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top;}
+  th{background:var(--soft); font-weight:700; color:#0b1220;}
+  td code{background:#eef2f7;}
+  .tag{display:inline-block; padding:2px 8px; border-radius:5px; font-size:10.5px; font-weight:700;}
+  .tag.new{background:#dcfce7; color:#166534;}
+  .tag.mod{background:#fef3c7; color:#92400e;}
+
+  pre{background:var(--code-bg); color:var(--code-fg); padding:14px 16px; border-radius:8px;
+    overflow:auto; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:11px; line-height:1.5; margin:10px 0;}
+  pre .c{color:#64748b;} pre .k{color:#7dd3fc;} pre .s{color:#86efac;} pre .f{color:#fca5a5;}
+
+  .callout{border-left:4px solid var(--accent); background:#f0f9ff; padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0;}
+  .callout.good{border-color:var(--good); background:#f0fdf4;}
+  .callout.warn{border-color:var(--warn); background:#fffbeb;}
+
+  /* architecture diagram */
+  .diagram{border:1px solid var(--line); border-radius:10px; padding:20px; margin:14px 0; background:#fcfdff;}
+  .layer{display:flex; align-items:stretch; gap:12px; margin:10px 0;}
+  .box{border-radius:9px; padding:12px 14px; border:1.5px solid; flex:1;}
+  .box .t{font-weight:700; font-size:12.5px; margin-bottom:3px;}
+  .box .d{font-size:10.5px; color:var(--muted);}
+  .box.ui{border-color:#38bdf8; background:#f0f9ff;}
+  .box.core{border-color:#a78bfa; background:#f5f3ff;}
+  .box.i18n{border-color:#22c55e; background:#f0fdf4;}
+  .box.data{border-color:#fb923c; background:#fff7ed;}
+  .arrow{text-align:center; color:var(--accent); font-size:18px; margin:-2px 0; font-weight:700;}
+  .flow{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; font-size:11.5px;}
+  .flow .step{background:#0f172a; color:#e2e8f0; padding:7px 11px; border-radius:7px; font-weight:600;}
+  .flow .sep{color:var(--accent); font-weight:800; font-size:15px;}
+
+  .ar{direction:rtl; font-size:12.5px;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--line); color:#94a3b8; font-size:10.5px; text-align:center;}
+  @page{margin:14mm 0;}
+  .avoid-break{page-break-inside:avoid;}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <p class="kicker">Engineering Change Report</p>
+  <h1><span class="bolt">⚡</span> Multi-Language (i18n) Support</h1>
+  <p class="sub">Adding live, dictionary-driven Arabic ⇄ English switching to the EV Smart Charging Station &amp; OS Simulator desktop application.</p>
+  <div style="margin-bottom:18px;">
+    <span class="badge">JSON dictionaries</span>&nbsp;
+    <span class="badge">Live in-place refresh</span>&nbsp;
+    <span class="badge">Zero new dependencies</span>
+  </div>
+  <div class="meta-row">
+    <span><b>Project:</b> EV_Charging_Simulator</span>
+    <span><b>Stack:</b> Python · tkinter / customtkinter · matplotlib</span>
+    <span><b>Default language:</b> Arabic (ar)</span>
+    <span><b>Date:</b> 2026-06-23</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <h2><span class="n">1.</span>Objective &amp; Outcome</h2>
+  <p>The application's UI text was previously <strong>hardcoded</strong> (mostly Arabic, some English) and scattered across the source files. The goal was to externalize every user-facing string into <strong>per-language dictionary files</strong> using key/value pairs, read all text through a translation function, and let the user <strong>switch language at runtime</strong> from a dropdown — re-translating labels, buttons, tab names, canvas text and chart titles <strong>without restarting or losing the running simulation state</strong>.</p>
+  <div class="callout good">
+    <strong>Result:</strong> A central <code>i18n</code> module now serves all text from <code>locales/ar.json</code> and <code>locales/en.json</code>. A language dropdown in the top bar switches the entire UI live. The system is verified working end-to-end (see §7). No third-party libraries were added — only the Python standard library (<code>json</code>).
+  </div>
+
+  <h2><span class="n">2.</span>Architecture Overview</h2>
+  <p>A single shared <code>LanguageManager</code> (singleton) is the source of truth for the active language. UI components register their translatable widgets and subscribe to language-change events; the backend pulls toast templates from the same manager. This keeps translation logic in one place and decouples it from both the UI and the simulation engine.</p>
+
+  <div class="diagram avoid-break">
+    <div class="layer">
+      <div class="box ui"><div class="t">main.py — MainApplication</div><div class="d">Top bar, 7 tabs, canvas, charts, toast. Holds a widget registry &amp; <code>_refresh_language()</code>.</div></div>
+      <div class="box ui"><div class="t">history_tab.py — HistoryReportsTab</div><div class="d">Filters, Treeview, utilization/heatmap/invoice reports. Own registry &amp; refresh.</div></div>
+    </div>
+    <div class="arrow">▲  &nbsp; t(key) reads · subscribe() for refresh &nbsp; ▲</div>
+    <div class="layer">
+      <div class="box i18n"><div class="t">i18n.py — LanguageManager (singleton)</div><div class="d"><code>t(key, **kwargs)</code> · <code>set_language()</code> · <code>subscribe()</code> observer list · fallback &amp; persistence</div></div>
+    </div>
+    <div class="layer">
+      <div class="box data"><div class="t">locales/ar.json</div><div class="d">Arabic key→value dictionary</div></div>
+      <div class="box data"><div class="t">locales/en.json</div><div class="d">English key→value dictionary</div></div>
+      <div class="box data"><div class="t">settings.json</div><div class="d">Persists last chosen language</div></div>
+    </div>
+    <div class="arrow">▼ &nbsp; same <code>t()</code> for backend toast strings &nbsp; ▼</div>
+    <div class="layer">
+      <div class="box core"><div class="t">core/simulation.py — scheduler &amp; charging threads</div><div class="d">Emits translated toast notifications via <code>t("toast.*", …)</code> through callbacks.</div></div>
+    </div>
+  </div>
+
+  <h3>Key design decisions</h3>
+  <table class="avoid-break">
+    <tr><th>Decision</th><th>Rationale</th></tr>
+    <tr><td><b>JSON dictionaries</b>, grouped by UI area</td><td>Native to Python, no parser boilerplate, easy nested keys, human-editable.</td></tr>
+    <tr><td><b>Singleton manager</b> + module-level <code>t()</code></td><td>One source of truth reachable from UI <em>and</em> backend with terse call sites.</td></tr>
+    <tr><td><b>Widget registry</b> instead of full UI rebuild</td><td>Re-translates in place, so running <code>after()</code> loops and simulation threads are never destroyed.</td></tr>
+    <tr><td><b>Observer (subscribe) pattern</b></td><td>A single <code>set_language()</code> call fans out to every component's <code>_refresh_language()</code>.</td></tr>
+    <tr><td><b>Fallback chain</b> (current → English → raw key)</td><td>A missing translation never crashes the app and stays visible for easy fixing.</td></tr>
+  </table>
+
+  <h2><span class="n">3.</span>Files Created &amp; Modified</h2>
+  <table>
+    <tr><th>File</th><th>Status</th><th>Change</th></tr>
+    <tr><td><code>i18n.py</code></td><td><span class="tag new">NEW</span></td><td><code>LanguageManager</code> singleton: <code>t()</code>, <code>set_language()</code>, <code>subscribe()</code>, JSON loading, fallback &amp; persistence.</td></tr>
+    <tr><td><code>locales/ar.json</code></td><td><span class="tag new">NEW</span></td><td>Arabic dictionary — all original strings preserved as key/value pairs.</td></tr>
+    <tr><td><code>locales/en.json</code></td><td><span class="tag new">NEW</span></td><td>English dictionary — same keys, English values.</td></tr>
+    <tr><td><code>settings.json</code></td><td><span class="tag new">NEW</span></td><td>Auto-generated; stores the last selected language for persistence.</td></tr>
+    <tr><td><code>main.py</code></td><td><span class="tag mod">MODIFIED</span></td><td>Added <code>_reg()</code> registry, language dropdown, <code>_on_language_change()</code> &amp; <code>_refresh_language()</code>; replaced ~59 hardcoded strings with <code>t(...)</code>; live tab renaming; subscribed to the manager.</td></tr>
+    <tr><td><code>history_tab.py</code></td><td><span class="tag mod">MODIFIED</span></td><td>Same registry pattern; translated filters, Treeview column headings, chart titles, invoice report &amp; message boxes; own <code>_refresh_language()</code>.</td></tr>
+    <tr><td><code>core/simulation.py</code></td><td><span class="tag mod">MODIFIED</span></td><td>Replaced the 4 backend toast f-strings with <code>t("toast.*", name=…, port=…, policy=…)</code>.</td></tr>
+  </table>
+  <p class="muted">Out of scope: the legacy standalone copy under <code>ev_sim/ev_sim/</code> was intentionally left untouched.</p>
+
+  <h2><span class="n">4.</span>The Translation Layer</h2>
+  <h3>Dictionary structure</h3>
+  <p>Keys are dotted and grouped by area (<code>tabs</code>, <code>dashboard</code>, <code>station</code>, <code>sync</code>, <code>race</code>, <code>deadlock</code>, <code>scheduling</code>, <code>toast</code>, <code>charts</code>, <code>history</code>). Dynamic strings are stored as templates with named <code>{placeholders}</code>.</p>
+  <pre><span class="c">// locales/ar.json (excerpt)</span>
+{
+  <span class="k">"tabs"</span>: { <span class="k">"dashboard"</span>: <span class="s">"📊 لوحة المعلومات"</span>, <span class="k">"station"</span>: <span class="s">"🔌 عرض المحطة"</span> },
+  <span class="k">"station"</span>: {
+    <span class="k">"queue_count"</span>: <span class="s">"السيارات في الطابور الفعلي: {count}"</span>,
+    <span class="k">"port_charging"</span>: <span class="s">"شحن مستمر..\n🔋 {battery}%"</span>
+  },
+  <span class="k">"toast"</span>: { <span class="k">"charge_started"</span>: <span class="s">"⚡ بدأت {name} عملية الشحن بالمنفذ {port}"</span> }
+}</pre>
+  <pre><span class="c">// locales/en.json (same keys)</span>
+{
+  <span class="k">"tabs"</span>: { <span class="k">"dashboard"</span>: <span class="s">"📊 Dashboard"</span>, <span class="k">"station"</span>: <span class="s">"🔌 Charging Station View"</span> },
+  <span class="k">"station"</span>: {
+    <span class="k">"queue_count"</span>: <span class="s">"Cars in the actual queue: {count}"</span>,
+    <span class="k">"port_charging"</span>: <span class="s">"Charging...\n🔋 {battery}%"</span>
+  },
+  <span class="k">"toast"</span>: { <span class="k">"charge_started"</span>: <span class="s">"⚡ {name} started charging at port {port}"</span> }
+}</pre>
+
+  <h3>Translation function</h3>
+  <pre><span class="k">from</span> i18n <span class="k">import</span> t, LANG
+
+t(<span class="s">"dashboard.served"</span>)                       <span class="c"># → "🚗 مخدومة اليوم" / "🚗 Served today"</span>
+t(<span class="s">"station.queue_count"</span>, count=<span class="s">3</span>)         <span class="c"># → "...الطابور الفعلي: 3" / "...queue: 3"</span>
+t(<span class="s">"missing.key"</span>)                          <span class="c"># → "missing.key"  (safe fallback, no crash)</span></pre>
+
+  <div class="callout">⚠️ <strong>Fixed regression — single-letter <code>t</code> shadowed the translation function.</strong> Exposing the translator as the module-level name <code>t</code> is ergonomic, but it collides with the common loop idiom <code>for t in threads</code>. Two concurrency labs did exactly that: the <strong>Synchronization (Semaphore) Lab</strong> used <code>t = threading.Thread(...)</code> inside <code>_start_semaphore_experiment</code>, which made <code>t</code> a local of the enclosing function — so the nested <code>sema_worker</code> closure resolved <code>t("sync.log_…")</code> to a <code>Thread</code> object, raising <code>TypeError: 'Thread' object is not callable</code> in every worker. Because the failures happened on background threads, the UI showed nothing when "Run" was clicked. The <strong>Race Condition Lab</strong> had the same shadow (<code>for t in threads</code>) immediately before <code>t("race.counter", …)</code>, so its result line never rendered. <strong>Fix:</strong> the thread loop variables were renamed to <code>th</code> in both labs, leaving <code>t</code> bound to the translator. Verified headlessly against the real <code>i18n.t</code>: the semaphore experiment now emits all 15 expected log lines (5 cars × waiting/entered/left) with zero worker errors. <em>Guideline: never rebind <code>t</code>; use <code>th</code>/<code>thread</code> for thread handles.</em></div>
+
+  <h2><span class="n">5.</span>Live Refresh Mechanism</h2>
+  <p>Each UI class keeps a list of translatable widgets via a small chainable helper, so even inline-created labels are tracked:</p>
+  <pre><span class="k">def</span> <span class="f">_reg</span>(self, widget, key, **fmt):
+    self._i18n_widgets.append((widget, key, fmt))
+    widget.configure(text=t(key, **fmt))
+    <span class="k">return</span> widget                              <span class="c"># chainable: self._reg(CTkLabel(...), "key").pack()</span></pre>
+  <p>When the language changes, the manager notifies subscribers and each component re-translates in place:</p>
+  <div class="flow avoid-break">
+    <span class="step">Dropdown change</span><span class="sep">→</span>
+    <span class="step">LANG.set_language()</span><span class="sep">→</span>
+    <span class="step">persist + notify subscribers</span><span class="sep">→</span>
+    <span class="step">_refresh_language()</span><span class="sep">→</span>
+    <span class="step">widgets · tabs · canvas · charts · title</span>
+  </div>
+  <ul>
+    <li><strong>Static widgets</strong> — reconfigured from the registry.</li>
+    <li><strong>Tab names</strong> — renamed live via <code>CTkTabview.rename()</code>, then the active tab is re-selected with <code>CTkTabview.set()</code> to repair the widget's internal current-tab pointer (see the fix note below).</li>
+    <li><strong>Dynamic per-tick labels</strong> (queue count, sync status, metrics) — already rebuilt each cycle through <code>t()</code>, so they pick up the new language automatically.</li>
+    <li><strong>Canvas labels &amp; matplotlib chart titles</strong> — redrawn from <code>t()</code> on refresh / next tick.</li>
+    <li><strong>Window title &amp; status toast</strong> — updated immediately.</li>
+  </ul>
+  <div class="callout">The simulation engine (scheduler, charging threads, database) is fully decoupled from widget text, so a language switch never interrupts it. Only the purely-visual canvas cars reset — identical to the app's existing theme-toggle behavior.</div>
+
+  <div class="callout">⚠️ <strong>Fixed regression — tabs frozen after switching language.</strong> customtkinter 5.2.2's <code>CTkTabview.rename()</code> updates the tab dictionary and name list but <em>never</em> updates the widget's internal <code>_current_name</code>. Renaming the <strong>active</strong> tab therefore left <code>_current_name</code> pointing at a label that had just been removed from the dictionary, so the next click on <em>any</em> tab raised <code>KeyError</code> inside <code>_segmented_button_callback()</code> (<code>self._tab_dict[self._current_name].grid_forget()</code>) and no tab would switch. <strong>Fix:</strong> <code>_refresh_language()</code> now captures the active tab before the rename loop and calls <code>self.tab_panel.set(new_current_name)</code> afterwards — <code>set()</code> resets <code>_current_name</code> directly without going through the broken callback path. Reproduced and verified headlessly against the real <code>CTkTabview</code>: pre-fix a post-switch tab click raises <code>KeyError '📊 Dashboard'</code>; post-fix every tab switches normally.</div>
+
+  <h2><span class="n">6.</span>Adding the Language Switcher</h2>
+  <pre>self.opt_language = ctk.CTkOptionMenu(self.top_bar,
+        values=[<span class="s">"العربية"</span>, <span class="s">"English"</span>], width=<span class="s">110</span>,
+        command=self._on_language_change)        <span class="c"># sits next to the theme toggle</span></pre>
+  <p>Selecting an option maps the label to its code (<code>ar</code>/<code>en</code>) and calls <code>LANG.set_language()</code>, which triggers the refresh fan-out described above and writes the choice to <code>settings.json</code> so the app reopens in the same language.</p>
+
+  <h2><span class="n">7.</span>Verification</h2>
+  <p>The implementation was validated with three checks:</p>
+  <table class="avoid-break">
+    <tr><th>Check</th><th>Method</th><th>Result</th></tr>
+    <tr><td>All modules compile</td><td><code>py_compile</code> on main, history_tab, simulation, i18n</td><td style="color:var(--good);font-weight:700;">PASS</td></tr>
+    <tr><td>Translation function</td><td>Lookup, placeholder formatting, missing-key fallback</td><td style="color:var(--good);font-weight:700;">PASS</td></tr>
+    <tr><td>GUI startup</td><td>Launched the full app; no runtime errors</td><td style="color:var(--good);font-weight:700;">PASS</td></tr>
+    <tr><td>Live AR → EN → AR switch</td><td>Drove the dropdown path programmatically and inspected widget/tab text</td><td style="color:var(--good);font-weight:700;">PASS</td></tr>
+    <tr><td>Tab switching after language change</td><td>Clicked each tab following a live switch, against the real <code>CTkTabview</code></td><td style="color:var(--good);font-weight:700;">PASS <span style="color:#c0392b;font-weight:600;">(KeyError before fix)</span></td></tr>
+  </table>
+  <p>Observed switch (tab bar), confirming live in-place re-translation:</p>
+  <table class="avoid-break">
+    <tr><th>Arabic</th><th>English</th></tr>
+    <tr><td class="ar">📊 لوحة المعلومات · 🔌 عرض المحطة · 🔒 مختبر التزامن</td><td>📊 Dashboard · 🔌 Charging Station View · 🔒 Synchronization Lab</td></tr>
+    <tr><td class="ar">⚠️ حالة السباق · 🔁 محاكاة الجمود · 📅 الجدولة · 📜 السجل والتقارير</td><td>⚠️ Race Condition · 🔁 Deadlock Simulation · 📅 Scheduling · 📜 History &amp; Reports</td></tr>
+  </table>
+
+  <h2><span class="n">8.</span>Limitations &amp; Future Work</h2>
+  <ul>
+    <li><strong>RTL layout:</strong> text is translated, but the layout is not fully mirrored for Arabic — tkinter/customtkinter have limited right-to-left support. A future pass could mirror anchors/columns per language.</li>
+    <li><strong>Entry placeholders</strong> (e.g. the car-name filter hint) are set at creation; they refresh on the next rebuild rather than instantly.</li>
+    <li><strong>Adding a third language</strong> is now trivial: drop a new <code>locales/&lt;code&gt;.json</code>, add the code to <code>available</code> in <code>i18n.py</code>, and add its label to the dropdown map.</li>
+  </ul>
+
+  <footer>
+    EV Smart Charging Station &amp; OS Simulator — Multi-Language Implementation Report · Generated 2026-06-23
+  </footer>
+</div>
+</body>
+</html>

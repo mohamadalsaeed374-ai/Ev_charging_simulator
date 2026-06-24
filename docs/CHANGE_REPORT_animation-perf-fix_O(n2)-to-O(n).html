@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>Change Report — Animation Performance Fix</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Tahoma", "Arial", sans-serif;
+    color: #1a202c; line-height: 1.7; font-size: 13px; margin: 0; padding: 0;
+  }
+  h1 {
+    font-size: 21px; color: #0b3d91; border-bottom: 3px solid #0b3d91;
+    padding-bottom: 9px; margin: 0 0 6px;
+  }
+  .sub { color: #475569; font-size: 12.5px; margin: 0 0 18px; }
+  .sub b { color: #102a43; }
+  h2 { font-size: 16px; color: #0b3d91; margin: 24px 0 10px;
+       border-right: 0; border-left: 5px solid #0b3d91; padding: 4px 10px;
+       background: #eef3fb; border-radius: 4px; }
+  h3 { font-size: 13.5px; color: #102a43; margin: 16px 0 5px;
+       background: #f1f5f9; padding: 5px 9px; border-radius: 4px; }
+  p { margin: 5px 0; }
+  .ar { direction: rtl; text-align: right; }
+  code {
+    font-family: "Consolas", "Monaco", monospace; direction: ltr;
+    background: #eef2f7; color: #b5004a; padding: 1px 5px;
+    border-radius: 3px; font-size: 11.5px; unicode-bidi: embed;
+  }
+  strong { color: #0b3d91; }
+  pre {
+    background: #0f111a; color: #e6eaf8; direction: ltr; text-align: left;
+    padding: 11px 13px; border-radius: 6px; font-family: "Consolas","Monaco",monospace;
+    font-size: 11px; line-height: 1.5; overflow-x: auto; white-space: pre;
+    border: 1px solid #2d324f;
+  }
+  pre .add { color: #4ade80; display:block; }
+  pre .del { color: #f87171; display:block; }
+  pre .ctx { color: #94a3b8; display:block; }
+  .tree {
+    background: #0f111a; color: #cbd5e1; padding: 12px 14px; border-radius: 6px;
+    font-family: "Consolas","Monaco",monospace; font-size: 11px; line-height: 1.55;
+    white-space: pre; direction: ltr; text-align: left; border: 1px solid #2d324f;
+  }
+  .tree .new { color: #4ade80; }
+  .tree .rm  { color: #f87171; }
+  .tree .fix { color: #fbbf24; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 12px; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 9px; text-align: center; }
+  th { background: #0b3d91; color: #fff; }
+  td.before { color: #b71c1c; font-weight: 600; }
+  td.after  { color: #1b5e20; font-weight: 600; }
+  ul { margin: 6px 0 6px 22px; padding: 0; }
+  li { margin: 4px 0; }
+  hr { border: none; border-top: 1px dashed #cbd5e1; margin: 16px 0; }
+  .label { font-weight: 700; color: #102a43; }
+</style>
+</head>
+<body>
+
+<h1>🛠️ Change Report — Animation Performance Fix</h1>
+<p class="sub"><b>Scope:</b> Fix #1 (N-timers → one shared loop) &amp; Fix #2 (O(n²) → O(n) queue positions)<br>
+<b>File touched:</b> <code>EV_Charging_Simulator/main.py</code> — 1 file, 4 hunks</p>
+
+<div class="tree">EV_Charging_Simulator/
+└── main.py  <span class="fix">✎ modified</span>
+    │
+    ├── __init__()                          [hunk 1]  + 1 line
+    │     <span class="new">+ self._animation_tick()</span>            ← starts ONE shared loop at startup
+    │
+    ├── _spawn_single_car()                 [hunk 2]
+    │     <span class="rm">- self._animate_car_movement(job.car_id)</span>   ← removed per-car timer kickoff
+    │
+    ├── _animate_car_movement()             <span class="rm">✗ REMOVED</span>        [hunk 3 + 4]
+    │     └── split into two methods ↓
+    │
+    ├── _animation_tick()                   <span class="new">✚ NEW METHOD</span>     [hunk 3]
+    │     • computes waiting_positions ONCE per frame   ← FIX #2
+    │     • iterates all cars once  → O(n)/frame        ← FIX #1
+    │     • single self.after(...) reschedule           ← FIX #1
+    │
+    └── _advance_car()                      <span class="new">✚ NEW</span>            [hunk 3]
+          • per-car state machine (waiting/moving/charging/leaving)
+          • reads idx from waiting_positions (no rebuild) ← FIX #2
+          • reschedule line deleted                       ← FIX #1  [hunk 4]</div>
+
+<h2>Hunk-by-hunk detail</h2>
+
+<h3>Hunk 1 — __init__() (~line 108–111)</h3>
+<p><span class="label">What:</span> Added <code>self._animation_tick()</code> to the startup sequence, next to the other loops (<code>_update_ui_loop</code>, <code>_update_metrics_charts</code>, <code>_animate_neon_pulse</code>).</p>
+<p><span class="label">Why:</span> There is now <strong>one</strong> animation driver started once at boot, instead of a new timer created per spawned car.</p>
+<pre><span class="ctx">  self._update_ui_loop()</span><span class="ctx">  self._update_metrics_charts()</span><span class="ctx">  self._animate_neon_pulse()</span><span class="add">+ self._animation_tick()  # حلقة رسم موحّدة واحدة لكل السيارات</span></pre>
+
+<h3>Hunk 2 — _spawn_single_car() (~line 347–349)</h3>
+<p><span class="label">What:</span> Removed the line that kicked off a dedicated timer for each spawned car.</p>
+<p><span class="label">Why (FIX #1):</span> 600 cars meant 600 independent <code>self.after</code> loops flooding the Tk main thread. The shared loop now picks up every car automatically once it is added to <code>self.canvas_cars</code>.</p>
+<pre><span class="ctx">      "battery_level": job.battery_level</span><span class="ctx">  }</span><span class="del">- self._animate_car_movement(job.car_id)</span><span class="add">+ # لا نُطلق مؤقّتاً خاصاً بكل سيارة: حلقة الرسم الموحّدة (_animation_tick)</span><span class="add">+ # تتكفّل بتحريك كل السيارات ضمن تكرار واحد على الخيط الرئيسي.</span></pre>
+
+<h3>Hunk 3 — new _animation_tick() + _advance_car() (~line 355)</h3>
+<p><span class="label">What:</span></p>
+<ul>
+  <li><code>_animation_tick()</code> — the new single driver. Builds <code>waiting_positions</code> (a <code>car_id → queue index</code> map) <strong>once per frame</strong>, loops over a snapshot of the keys calling <code>_advance_car</code> for each, then issues a <strong>single</strong> <code>self.after(...)</code>.</li>
+  <li><code>_advance_car()</code> — same per-car state machine as before, except it reads its queue slot from the precomputed <code>waiting_positions.get(car_id, 0)</code>.</li>
+</ul>
+<p><span class="label">Why (FIX #2):</span> Previously every waiting car rebuilt the full waiting list and linear-searched it <strong>per car, per frame</strong> → O(n²). Now the list is built once per frame and shared → O(n).</p>
+<p><span class="label">Safety:</span> the loop iterates <code>list(self.canvas_cars.keys())</code> (a snapshot) and re-fetches with <code>.get()</code>, because a departing car deletes itself mid-iteration — avoids <code>RuntimeError: dictionary changed size during iteration</code>.</p>
+<pre><span class="del">- def _animate_car_movement(self, car_id):</span><span class="del">-     if car_id not in self.canvas_cars: return</span><span class="del">-     c_data = self.canvas_cars[car_id]</span><span class="add">+ def _animation_tick(self):</span><span class="add">+     waiting_positions = {}</span><span class="add">+     for cid, d in self.canvas_cars.items():</span><span class="add">+         if d["status"] == "waiting":</span><span class="add">+             waiting_positions[cid] = len(waiting_positions)</span><span class="add">+     for car_id in list(self.canvas_cars.keys()):</span><span class="add">+         c_data = self.canvas_cars.get(car_id)</span><span class="add">+         if c_data is not None:</span><span class="add">+             self._advance_car(car_id, c_data, waiting_positions)</span><span class="add">+     self.after(int(30 / SimSpeed.factor), self._animation_tick)</span><span class="add">+</span><span class="add">+ def _advance_car(self, car_id, c_data, waiting_positions):</span><span class="ctx">      ...</span><span class="del">-     waiting_ids = [cid for cid, d in self.canvas_cars.items() if d["status"]=="waiting"]</span><span class="del">-     idx = waiting_ids.index(car_id)</span><span class="add">+     idx = waiting_positions.get(car_id, 0)  # محسوبة مسبقاً مرّة واحدة في الإطار</span></pre>
+<p>The <code>moving</code> / <code>charging</code> / <code>leaving</code> branches are unchanged — identical visual behavior.</p>
+
+<h3>Hunk 4 — end of old method (~line 440)</h3>
+<p><span class="label">What:</span> Deleted the old per-car reschedule tail.</p>
+<p><span class="label">Why:</span> Rescheduling now happens exactly once in <code>_animation_tick</code>; leaving it here would re-spawn N timers and undo FIX #1.</p>
+<pre><span class="ctx">          del self.canvas_cars[car_id]</span><span class="ctx">      return</span><span class="del">- self.after(int(30 / SimSpeed.factor), lambda: self._animate_car_movement(car_id))</span></pre>
+
+<h2>Behavior impact</h2>
+<table>
+  <tr><th></th><th>Before</th><th>After</th></tr>
+  <tr><td>Timers running with N cars</td><td class="before">N (self.after per car)</td><td class="after">1</td></tr>
+  <tr><td>Cost per animation frame</td><td class="before">O(n²)</td><td class="after">O(n)</td></tr>
+  <tr><td>~600 cars, work/sec</td><td class="before">~12M ops</td><td class="after">~600 ops × 33 fps</td></tr>
+  <tr><td>Visual behavior</td><td>—</td><td class="after">identical</td></tr>
+</table>
+
+<p><span class="label">Verification:</span> <code>python3 -m py_compile main.py</code> → OK · no remaining references to the removed <code>_animate_car_movement</code> · new <code>_animation_tick</code> / <code>_advance_car</code> present.</p>
+
+<h2>Not addressed (out of scope for this change)</h2>
+<ul>
+  <li>4-port backlog drain time — 600 cars still take minutes to process through the engine (Fix #3: cap/recycle).</li>
+  <li>Audit item <strong>M1</strong> — per-tick SQLite reconnect in <code>_update_ui_loop</code> (still open).</li>
+</ul>
+
+</body>
+</html>
